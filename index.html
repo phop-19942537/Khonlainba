@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>หัวใจบาคาร่า</title>
+    <style>
+        :root {
+            --bg: #0b0e14; --text: #ffffff; --box: #1a1d23; --border: #2d3139;
+            --win: #00ff88; --loss: #ff4d4d; --p-color: #007aff; --b-color: #ff3b30;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+        .light-theme { --bg: #f8f9fa; --text: #1c1e21; --box: #ffffff; --border: #dee2e6; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        
+        /* Modal */
+        #resetModal { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; 
+            backdrop-filter: blur(10px); 
+        }
+        .modal-content { 
+            background: var(--box); border: 1px solid var(--border); width: 85%; max-width: 320px; 
+            padding: 25px; border-radius: 25px; text-align: center; 
+        }
+
+        /* Header & Prediction */
+        .header { width: 100%; max-width: 360px; display: flex; justify-content: flex-end; margin-bottom: 10px; }
+        .mini-btn { background: var(--box); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 10px; font-size: 11px; cursor: pointer; }
+        
+        .prediction-area { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 360px; margin-bottom: 15px; }
+        .target-circle { width: 85px; height: 85px; border: 5px solid var(--border); border-radius: 50%; background: var(--box); display: flex; align-items: center; justify-content: center; }
+        .target-circle span { font-size: 34px; font-weight: 900; }
+        .predict-label { font-size: 12px; margin-top: 8px; font-weight: bold; color: #ffd700; }
+
+        /* Roadmap Display */
+        .roadmap-area { width: 100%; max-width: 360px; margin-bottom: 10px; }
+        .road-label { font-size: 10px; opacity: 0.6; margin: 4px; font-weight: bold; }
+        .road-plate { background: #fff; border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; width: 100%; }
+        
+        /* Grid Fixes */
+        .grid-br { display: grid; grid-template-rows: repeat(6, 15px); grid-auto-flow: column; grid-auto-columns: 15px; background: #eee; }
+        .grid-cr { display: grid; grid-template-rows: repeat(6, 7.5px); grid-auto-flow: column; grid-auto-columns: 7.5px; background: #ddd; }
+        .cell { width: 15px; height: 15px; display: flex; align-items: center; justify-content: center; border: 0.1px solid #ddd; background: #fff; position: relative; }
+        .cr-cell { width: 7.5px; height: 7.5px; display: flex; align-items: center; justify-content: center; background: #fff; border: 0.1px solid #ccc; }
+        .circle-br { width: 11px; height: 11px; border-radius: 50%; border: 2.2px solid; }
+        .line-cr { width: 100%; height: 2px; transform: rotate(-45deg); }
+        .tie-line { position: absolute; width: 100%; height: 2.5px; background: var(--win); transform: rotate(-45deg); z-index: 1; }
+
+        /* Stats & History Flow Right */
+        .stats-bar { width: 100%; max-width: 360px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 5px; }
+        .history-container { display: flex; gap: 5px; background: var(--glass); padding: 4px 10px; border-radius: 8px; }
+
+        /* MAIN PLATE (เรียงลงล่าง 6 แถว) */
+        .plate-main { background: var(--box); border-radius: 12px; padding: 6px; width: 100%; max-width: 360px; border: 1px solid var(--border); margin-bottom: 15px; }
+        .grid-main { 
+            display: grid; 
+            grid-template-rows: repeat(6, 1fr); /* 6 แถว */
+            grid-auto-flow: column; /* บังคับให้เรียงลงล่างให้ครบก่อนค่อยขึ้นคอลัมน์ใหม่ */
+            grid-template-columns: repeat(12, 1fr); 
+            gap: 4px; 
+        }
+        .dot { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: #fff; }
+        .dot.P { background: var(--p-color); } .dot.B { background: var(--b-color); } .dot.T { background: var(--win); color: #000; }
+
+        /* Buttons */
+        .main-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; width: 100%; max-width: 360px; margin-bottom: 12px; }
+        .btn { padding: 20px 0; border: none; border-radius: 15px; font-size: 30px; font-weight: 900; color: #fff; cursor: pointer; }
+        .btn-p { background: var(--p-color); box-shadow: 0 5px 0 #0051a8; }
+        .btn-t { background: var(--win); box-shadow: 0 5px 0 #00b35f; color: #004424; }
+        .btn-b { background: var(--b-color); box-shadow: 0 5px 0 #a3261f; }
+        .btn:active { transform: translateY(3px); box-shadow: none; }
+
+        .util-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 360px; }
+        .btn-sub { padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; background: var(--box); color: var(--text); }
+    </style>
+</head>
+<body>
+
+    <div id="resetModal">
+        <div class="modal-content">
+            <h3 style="color:var(--loss)">ล้างข้อมูลทั้งหมด?</h3>
+            <p>สถิติและเค้าไพ่จะถูกเริ่มใหม่ทั้งหมด</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <button class="btn-sub" onclick="closeModal()">ยกเลิก</button>
+                <button class="btn-sub" style="background:var(--loss); color:#fff; border:none;" onclick="confirmReset()">ล้างข้อมูล</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="header"><button class="mini-btn" onclick="toggleTheme()">🌓 เปลี่ยนธีม</button></div>
+
+    <div class="prediction-area">
+        <div id="target" class="target-circle"><span id="targetText">-</span></div>
+        <div class="predict-label" id="predictStatus">พร้อมวิเคราะห์</div>
+    </div>
+
+    <div class="roadmap-area">
+        <div class="road-label">BIG ROAD</div>
+        <div class="road-plate"><div id="bigRoad" class="grid-br"></div></div>
+        <div class="road-label">ไม้ขีด (COCKROACH)</div>
+        <div class="road-plate"><div id="cockroachRoad" class="grid-cr"></div></div>
+    </div>
+
+    <div class="stats-bar">
+        <span>P:<span id="countP">0</span> T:<span id="countT">0</span> B:<span id="countB">0</span> (รวม:<span id="totalCount">0</span>)</span>
+        <div id="historyBox" class="history-container"></div>
+    </div>
+
+    <div class="plate-main"><div id="gridMain" class="grid-main"></div></div>
+
+    <div class="main-btns">
+        <button class="btn btn-p" onclick="add('P')">P</button>
+        <button class="btn btn-t" onclick="add('T')">T</button>
+        <button class="btn btn-b" onclick="add('B')">B</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; max-width:360px; margin-bottom:12px;">
+        <button class="btn-sub" style="background:var(--p-color); color:#fff;" onclick="addCR('blue')">ไม้ขีดน้ำเงิน</button>
+        <button class="btn-sub" style="background:var(--b-color); color:#fff;" onclick="addCR('red')">ไม้ขีดแดง</button>
+    </div>
+
+    <div class="util-grid">
+        <button class="btn-sub" onclick="undo()">Undo</button>
+        <button class="btn-sub" style="color:var(--loss);" onclick="showResetModal()">Reset</button>
+    </div>
+
+<script>
+    let log = JSON.parse(localStorage.getItem('lm_v10_log')) || [];
+    let cockroachLog = JSON.parse(localStorage.getItem('lm_v10_cr')) || [];
+    let predictionHistory = JSON.parse(localStorage.getItem('lm_v10_hist')) || [];
+    let historyStack = JSON.parse(localStorage.getItem('lm_v10_stack')) || [];
+    let currentPrediction = "-";
+
+    function saveData() {
+        localStorage.setItem('lm_v10_log', JSON.stringify(log));
+        localStorage.setItem('lm_v10_cr', JSON.stringify(cockroachLog));
+        localStorage.setItem('lm_v10_hist', JSON.stringify(predictionHistory));
+        localStorage.setItem('lm_v10_stack', JSON.stringify(historyStack));
+    }
+
+    function showResetModal() { document.getElementById('resetModal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('resetModal').style.display = 'none'; }
+    function confirmReset() { log=[]; cockroachLog=[]; predictionHistory=[]; historyStack=[]; saveData(); render(); closeModal(); }
+    function toggleTheme() { document.body.classList.toggle('light-theme'); }
+
+    function add(v) { 
+        if (currentPrediction !== "-" && currentPrediction !== "รอ" && v !== 'T') {
+            predictionHistory.push(v === currentPrediction ? "✅" : "❌");
+        }
+        log.push(v); historyStack.push('main'); saveData(); render(); 
+    }
+    function addCR(color) { cockroachLog.push(color); historyStack.push('cr'); saveData(); render(); }
+    function undo() { 
+        const last = historyStack.pop();
+        if (last === 'main') { log.pop(); predictionHistory.pop(); }
+        else if (last === 'cr') { cockroachLog.pop(); }
+        saveData(); render(); 
+    }
+
+    function findFirstEmptyCol(matrix) {
+        let c = 0; while (matrix.some(m => m.c === c && m.r === 0)) { c++; } return c;
+    }
+
+    function render() {
+        // --- 1. BIG ROAD (ชิดซ้าย) ---
+        const brGrid = document.getElementById('bigRoad'); brGrid.innerHTML = '';
+        let brRaw = []; let col = 0, row = 0, lastVal = '';
+        log.forEach(v => {
+            if (v === 'T') { if (brRaw.length > 0) brRaw[brRaw.length-1].tie = true; return; }
+            if (v !== lastVal) { if (lastVal !== '') { col = findFirstEmptyCol(brRaw); row = 0; } lastVal = v;
+            } else { row++; if (row >= 6 || brRaw.some(m => m.c === col && m.r === row)) { row--; col++; } }
+            brRaw.push({ v, r: row, c: col, tie: false });
+        });
+        const maxBrC = Math.max(24, ...brRaw.map(m => m.c + 1));
+        brGrid.style.gridTemplateColumns = `repeat(${maxBrC}, 15px)`;
+        for (let i = 0; i < maxBrC * 6; i++) {
+            let r = i % 6, c = Math.floor(i / 6);
+            let item = brRaw.find(m => m.c === c && m.r === r);
+            let cell = document.createElement('div'); cell.className = 'cell';
+            if (item) {
+                let circ = document.createElement('div'); circ.className = 'circle-br';
+                circ.style.borderColor = `var(--${item.v.toLowerCase()}-color)`;
+                cell.appendChild(circ);
+                if (item.tie) cell.appendChild(document.createElement('div')).className = 'tie-line';
+            }
+            brGrid.appendChild(cell);
+        }
+
+        // --- 2. COCKROACH ---
+        const crGrid = document.getElementById('cockroachRoad'); crGrid.innerHTML = '';
+        let crRaw = []; let ccCol = 0, ccRow = 0, ccLast = '';
+        cockroachLog.forEach(v => {
+            if (v !== ccLast) { if (ccLast !== '') { ccCol = findFirstEmptyCol(crRaw); ccRow = 0; } ccLast = v;
+            } else { ccRow++; if (ccRow >= 6 || crRaw.some(m => m.c === ccCol && m.r === ccRow)) { ccRow--; ccCol++; } }
+            crRaw.push({ v, r: ccRow, c: ccCol });
+        });
+        const maxCrC = Math.max(48, ...crRaw.map(m => m.c + 1));
+        crGrid.style.gridTemplateColumns = `repeat(${maxCrC}, 7.5px)`;
+        for (let i = 0; i < maxCrC * 6; i++) {
+            let r = i % 6, c = Math.floor(i / 6);
+            let item = crRaw.find(m => m.c === c && m.r === r);
+            let cell = document.createElement('div'); cell.className = 'cr-cell';
+            if (item) {
+                let line = document.createElement('div'); line.className = 'line-cr';
+                line.style.backgroundColor = item.v === 'red' ? 'var(--b-color)' : 'var(--p-color)';
+                cell.appendChild(line);
+            }
+            crGrid.appendChild(cell);
+        }
+
+        // --- 3. MAIN PLATE (Vertical HK: เรียงลงล่าง 6 แถว) ---
+        const gridMain = document.getElementById('gridMain'); gridMain.innerHTML = '';
+        // แสดง 72 เม็ดล่าสุด (12 คอลัมน์ x 6 แถว)
+        const displayDots = log.slice(-72);
+        displayDots.forEach(v => {
+            let d = document.createElement('div'); d.className = 'dot ' + v; d.innerText = v;
+            gridMain.appendChild(d);
+        });
+        // เติมช่องว่างให้ครบ 72 ช่อง
+        for(let i=displayDots.length; i<72; i++) gridMain.appendChild(document.createElement('div')).className='dot';
+
+        // Stats & History
+        document.getElementById('countP').innerText = log.filter(x=>x==='P').length;
+        document.getElementById('countB').innerText = log.filter(x=>x==='B').length;
+        document.getElementById('countT').innerText = log.filter(x=>x==='T').length;
+        document.getElementById('totalCount').innerText = log.length;
+
+        const hBox = document.getElementById('historyBox'); hBox.innerHTML = '';
+        [...predictionHistory].reverse().slice(0, 8).forEach(h => {
+            let s = document.createElement('span'); s.style.fontSize='16px'; s.innerText=h; hBox.appendChild(s);
+        });
+
+        updatePrediction();
+    }
+
+    function updatePrediction() {
+        const cleanLog = log.filter(x => x !== 'T');
+        const len = cleanLog.length;
+        const status = document.getElementById('predictStatus');
+        let prediction = "-";
+        let msg = "วิเคราะห์ข้อมูล...";
+
+        if (len >= 2) {
+            const l1 = cleanLog[len-1], l2 = cleanLog[len-2], l3 = cleanLog[len-3], l4 = cleanLog[len-4];
+            if (l1 === l2 && l2 === l3 && l3 !== l4) { prediction = "รอ"; msg = "3 ติด! หยุดรอดู"; } 
+            else if (l1 === l2 && l2 === l3 && l3 === l4) { prediction = l1; msg = "มังกร! ให้ตาม"; }
+            else if (l1 === l2) {
+                if (cockroachLog.length >= 2) {
+                    const cr1 = cockroachLog[cockroachLog.length-1], cr2 = cockroachLog[cockroachLog.length-2];
+                    if (cr1 !== cr2) { prediction = (cr1 === 'red') ? (l1 === 'P' ? 'B' : 'P') : l1; msg = "ไม้ขีดปิงปอง!"; }
+                    else { prediction = "-"; msg = "รอจังหวะใหม่"; }
+                }
+            } else msg = "เค้าไพ่กำลังเปลี่ยน";
+        }
+        currentPrediction = prediction;
+        document.getElementById('targetText').innerText = prediction === "รอ" ? "!!" : prediction;
+        document.getElementById('targetText').style.color = (prediction==='P')?'var(--p-color)':(prediction==='B')?'var(--b-color)':'var(--text)';
+        document.getElementById('target').style.borderColor = (prediction==='P')?'var(--p-color)':(prediction==='B')?'var(--b-color)':'var(--border)';
+        status.innerText = msg;
+    }
+    render();
+</script>
+</body>
+</html>
