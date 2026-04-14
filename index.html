@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>หัวใจบาคาร่า - Logic Lock</title>
+    <title>หัวใจบาคาร่า</title>
     <style>
         :root {
             --bg: #0b0e14; --text: #ffffff; --box: #1a1d23; --border: #2d3139;
@@ -16,7 +16,6 @@
         body { 
             background: var(--bg); color: var(--text); margin: 0; padding: 10px; 
             display: flex; flex-direction: column; align-items: center; min-height: 100vh;
-            overflow-x: hidden;
         }
 
         .main-container { width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: center; }
@@ -28,39 +27,37 @@
         .prediction-area { display: flex; flex-direction: column; align-items: center; margin-bottom: 15px; }
         .target-circle { width: 80px; height: 80px; border: 5px solid var(--border); border-radius: 50%; background: var(--box); display: flex; align-items: center; justify-content: center; transition: 0.3s; }
         .target-circle span { font-size: 34px; font-weight: 900; }
-        .predict-label { font-size: 13px; margin-top: 8px; font-weight: bold; color: #ffd700; height: 18px; }
+        .predict-label { font-size: 13px; margin-top: 8px; font-weight: bold; color: #ffd700; height: 18px; text-align: center; }
 
         .roadmap-area { width: 100%; margin-bottom: 10px; }
         .road-label { font-size: 11px; opacity: 0.6; margin: 4px; font-weight: bold; }
         
-        /* สภาพแวดล้อมของ Big Road */
+        /* Big Road - Manual Scroll Only */
         .road-plate { 
             background: #fff; border: 2px solid var(--border); border-radius: 8px; 
-            overflow-x: hidden; /* ปิด scrollbar ปกติ เพื่อใช้ JS ควบคุม */
-            width: 100%; height: 114px; 
-            position: relative;
+            overflow-x: auto; width: 100%; height: 114px; position: relative;
         }
-        /* Grid ที่จะขยายตัวตามข้อมูล */
         .grid-br { 
-            display: grid; 
-            grid-template-rows: repeat(6, 18px); 
-            grid-auto-flow: column; 
-            grid-auto-columns: 18px; 
-            background: #eee;
-            width: max-content; /* สำคัญ: ให้กว้างเท่ากับเนื้อหาจริง ไม่ใช่ 100% */
-            min-width: 100%; 
+            display: grid; grid-template-rows: repeat(6, 18px); grid-auto-flow: column; 
+            grid-auto-columns: 18px; background: #eee; width: max-content; min-width: 100%; 
         }
-        .cell { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border: 0.1px solid #ddd; background: #fff; position: relative; }
+        .cell { width: 18px; height: 18px; border: 0.1px solid #ddd; background: #fff; display: flex; align-items: center; justify-content: center; position: relative; }
         .circle-br { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid; }
-        .tie-line { position: absolute; width: 100%; height: 2.5px; background: var(--win); transform: rotate(-45deg); z-index: 1; }
 
         .stats-bar { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
         .stat-line { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: bold; color: var(--win); }
-        .history-container { 
-            display: flex; gap: 8px; background: var(--glass); padding: 10px 15px; 
-            border-radius: 12px; min-height: 45px; overflow-x: auto; white-space: nowrap; 
-            border: 1px solid var(--border); scroll-behavior: smooth;
+        
+        /* History 2 Rows - With Auto Scroll */
+        .history-outer {
+            width: 100%; overflow-x: auto; background: var(--glass); 
+            border: 1px solid var(--border); border-radius: 12px; padding: 8px;
+            scroll-behavior: smooth; /* เลื่อนให้นุ่มนวล */
         }
+        .history-grid {
+            display: grid; grid-template-rows: repeat(2, 28px); grid-auto-flow: column;
+            grid-auto-columns: 28px; gap: 4px; width: max-content;
+        }
+        .hist-item { display: flex; align-items: center; justify-content: center; font-size: 20px; width: 28px; height: 28px; }
 
         .plate-main { background: var(--box); border-radius: 12px; padding: 6px; width: 100%; border: 1px solid var(--border); margin-bottom: 15px; }
         .grid-main { display: grid; grid-template-rows: repeat(6, 1fr); grid-auto-flow: column; grid-template-columns: repeat(11, 1fr); gap: 5px; }
@@ -102,12 +99,12 @@
 
     <div class="prediction-area">
         <div id="target" class="target-circle"><span id="targetText">-</span></div>
-        <div class="predict-label" id="predictStatus">พร้อมวิเคราะห์</div>
+        <div class="predict-label" id="predictStatus">รอข้อมูล...</div>
     </div>
 
     <div class="roadmap-area">
-        <div class="road-label">BIG ROAD</div>
-        <div id="roadScroll" class="road-plate">
+        <div class="road-label">BIG ROAD (MANUAL)</div>
+        <div class="road-plate">
             <div id="bigRoad" class="grid-br"></div>
         </div>
     </div>
@@ -115,9 +112,11 @@
     <div class="stats-bar">
         <div class="stat-line">
             <span>W: <span id="winCount">0</span> | L: <span id="lossCount">0</span></span>
-            <span style="opacity:0.6">History 👉</span>
+            <span style="opacity:0.6">History (Auto-Scroll)</span>
         </div>
-        <div id="historyBox" class="history-container"></div>
+        <div id="historyOuter" class="history-outer">
+            <div id="historyGrid" class="history-grid"></div>
+        </div>
     </div>
 
     <div class="plate-main"><div id="gridMain" class="grid-main"></div></div>
@@ -135,13 +134,13 @@
 </div>
 
 <script>
-    let log = JSON.parse(localStorage.getItem('baccarat_v19_log')) || [];
-    let predictionHistory = JSON.parse(localStorage.getItem('baccarat_v19_hist')) || [];
+    let log = JSON.parse(localStorage.getItem('baccarat_v23_log')) || [];
+    let predictionHistory = JSON.parse(localStorage.getItem('baccarat_v23_hist')) || [];
     let currentPrediction = "-";
 
     function saveData() {
-        localStorage.setItem('baccarat_v19_log', JSON.stringify(log));
-        localStorage.setItem('baccarat_v19_hist', JSON.stringify(predictionHistory));
+        localStorage.setItem('baccarat_v23_log', JSON.stringify(log));
+        localStorage.setItem('baccarat_v23_hist', JSON.stringify(predictionHistory));
     }
 
     function showResetModal() { document.getElementById('resetModal').style.display = 'flex'; }
@@ -165,11 +164,9 @@
     }
 
     function render() {
-        // --- Big Road Logic ---
-        const brGrid = document.getElementById('bigRoad'); 
-        brGrid.innerHTML = '';
+        // Big Road
+        const brGrid = document.getElementById('bigRoad'); brGrid.innerHTML = '';
         let brRaw = []; let col = 0, row = 0, lastVal = '';
-        
         log.forEach(v => {
             if (v === 'T') { if (brRaw.length > 0) brRaw[brRaw.length-1].tie = true; return; }
             if (v !== lastVal) { 
@@ -178,13 +175,8 @@
             } else { row++; if (row >= 6 || brRaw.some(m => m.c === col && m.r === row)) { row--; col++; } }
             brRaw.push({ v, r: row, c: col, tie: false });
         });
-
-        // ล็อกจำนวน Column ขั้นต่ำให้กว้างเท่ากรอบ (ประมาณ 20 ช่อง)
-        const currentMaxCol = Math.max(...brRaw.map(m => m.c), 0);
-        const displayCols = Math.max(20, currentMaxCol + 1);
-        
+        const displayCols = Math.max(20, Math.max(...brRaw.map(m => m.c), 0) + 1);
         brGrid.style.gridTemplateColumns = `repeat(${displayCols}, 18px)`;
-
         for (let i = 0; i < displayCols * 6; i++) {
             let r = i % 6, c = Math.floor(i / 6);
             let item = brRaw.find(m => m.c === c && m.r === r);
@@ -193,31 +185,26 @@
                 let circ = document.createElement('div'); circ.className = 'circle-br';
                 circ.style.borderColor = `var(--${item.v.toLowerCase()}-color)`;
                 cell.appendChild(circ);
-                if (item.tie) cell.appendChild(document.createElement('div')).className = 'tie-line';
             }
             brGrid.appendChild(cell);
         }
 
-        // --- Smart Auto Scroll Logic ---
-        const roadScroll = document.getElementById('roadScroll');
-        setTimeout(() => {
-            // ตรวจสอบว่า "เนื้อหาภายในกว้างกว่ากรอบภายนอก" หรือยัง
-            // ถ้าเต็มกระดาน (scrollWidth > clientWidth) ถึงจะยอมให้เลื่อน
-            if (roadScroll.scrollWidth > roadScroll.clientWidth) {
-                roadScroll.scrollTo({
-                    left: roadScroll.scrollWidth - roadScroll.clientWidth,
-                    behavior: 'smooth'
-                });
-            } else {
-                // ถ้ายังไม่เต็มกระดาน ให้เลื่อนกลับไปซ้ายสุด (ล็อกไว้ที่ตาแรก)
-                roadScroll.scrollLeft = 0;
-            }
-            
-            const hBox = document.getElementById('historyBox');
-            hBox.scrollLeft = hBox.scrollWidth;
-        }, 60);
+        // 2-Row History
+        const hGrid = document.getElementById('historyGrid'); hGrid.innerHTML = '';
+        predictionHistory.forEach(h => {
+            let item = document.createElement('div'); item.className = 'hist-item';
+            item.innerText = h; hGrid.appendChild(item);
+        });
 
-        // --- Render Plate & Stats ---
+        // --- Auto Scroll History ONLY ---
+        const hOuter = document.getElementById('historyOuter');
+        setTimeout(() => {
+            if (hOuter.scrollWidth > hOuter.clientWidth) {
+                hOuter.scrollLeft = hOuter.scrollWidth;
+            }
+        }, 50);
+
+        // Main Plate
         const gridMain = document.getElementById('gridMain'); gridMain.innerHTML = '';
         log.slice(-66).forEach(v => {
             let d = document.createElement('div'); d.className = 'dot ' + v; d.innerText = v;
@@ -225,18 +212,13 @@
         });
         for(let i=log.slice(-66).length; i<66; i++) gridMain.appendChild(document.createElement('div')).className='dot';
 
+        // Stats
         const wins = predictionHistory.filter(h => h === "✅").length;
         const total = predictionHistory.length;
         document.getElementById('winCount').innerText = wins;
         document.getElementById('lossCount').innerText = total - wins;
         document.getElementById('winRateDisplay').innerText = `Win Rate: ${total > 0 ? Math.round((wins / total) * 100) : 0}%`;
 
-        const hBox = document.getElementById('historyBox'); hBox.innerHTML = '';
-        predictionHistory.forEach(h => {
-            let s = document.createElement('span'); s.style.fontSize = "20px"; s.innerText = h; 
-            hBox.appendChild(s);
-        });
-        
         updatePrediction();
     }
 
@@ -245,11 +227,11 @@
         const len = cleanLog.length;
         const status = document.getElementById('predictStatus');
         let prediction = "-";
-        let msg = "วิเคราะห์ข้อมูล...";
+        let msg = "รอรูปแบบ...";
 
         if (len >= 3) {
             const l = (n) => cleanLog[len - n];
-            if (len >= 4 && l(2) === l(3) && l(3) === l(4) && l(1) !== l(2)) { prediction = "รอ"; msg = "มังกรหลุด! หยุดดูไพ่"; }
+            if (len >= 4 && l(2) === l(3) && l(3) === l(4) && l(1) !== l(2)) { prediction = "รอ"; msg = "มังกรหลุด! หยุดดู"; }
             else if (len >= 8 && l(1)===l(2) && l(3)===l(4) && l(4)===l(5) && l(6)===l(7) && l(7)===l(8) && l(1)!==l(3) && l(3)!==l(6)) { prediction = l(1); msg = "เค้า 3 สลับ! แทงตัวที่ 3"; }
             else if (len >= 5 && l(1)!==l(2) && l(2)===l(3) && l(4)===l(5) && l(3)!==l(4)) { prediction = l(1); msg = "ตามเค้าคู่! แทงซ้ำ"; }
             else if (len >= 4 && l(1)===l(2) && l(3)===l(4) && l(1)!==l(3)) { prediction = (l(1) === 'P' ? 'B' : 'P'); msg = "เข้าเค้าคู่! แทงเปลี่ยน"; }
